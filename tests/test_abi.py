@@ -62,6 +62,26 @@ class SignatureTest(unittest.TestCase):
         }
         self.assertEqual(canonical_type(entry["inputs"][0]), "(uint256,address)")
 
+    def test_nested_tuple_array(self):
+        entry = {
+            "type": "tuple[]",
+            "components": [
+                {"type": "address"},
+                {"type": "tuple", "components": [{"type": "bytes32"}]},
+            ],
+        }
+        self.assertEqual(canonical_type(entry), "(address,(bytes32))[]")
+
+    def test_overloads_keep_distinct_signatures(self):
+        abi = [
+            {"type": "function", "name": "send", "inputs": [{"type": "address"}]},
+            {"type": "function", "name": "send", "inputs": [{"type": "address"}, {"type": "uint256"}]},
+        ]
+        rows = selectors(abi)
+        self.assertEqual(len(rows), 2)
+        self.assertNotEqual(rows[0]["signature"], rows[1]["signature"])
+        self.assertNotEqual(rows[0]["hash"], rows[1]["hash"])
+
 
 class ExtractTest(unittest.TestCase):
     def test_selectors_skip_constructor(self):
